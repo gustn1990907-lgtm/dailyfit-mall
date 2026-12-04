@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>운영자 페이지 | 데일리핏</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #17283c;
+    --muted: #526478;
+    --paper: #f7f6f2;
+    --line: #dce3e8;
+    --blue: #254e78;
+    --blue-dark: #183952;
+    --red: #a52930;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+  }
+  button, input, textarea { font: inherit; }
+  a { color: var(--blue); text-underline-offset: 4px; }
+  button {
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: white;
+    color: var(--ink);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--blue); }
+  button:disabled { color: #626e79; background: #edf0f2; cursor: default; }
+  .primary, .roles [aria-pressed="true"] { background: var(--blue-dark); border-color: var(--blue-dark); color: white; }
+  .primary:hover:not(:disabled) { background: var(--blue); }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .top { background: white; border-bottom: 1px solid var(--line); }
+  .wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+  .top .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; }
+  .brand { font-size: 19px; font-weight: 800; letter-spacing: -.03em; }
+  .roles { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+  .roles button { min-height: 38px; border-color: transparent; }
+  main { padding-block: clamp(24px, 5vw, 56px); }
+  .intro { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  h1, h2, p, dl, dd { margin: 0; }
+  h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.15; letter-spacing: -.04em; }
+  h2 { font-size: 20px; letter-spacing: -.025em; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 20px; align-items: start; }
+  .panel { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: white; padding: clamp(15px, 3vw, 24px); }
+  .product { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 14px; }
+  .product div { display: flex; gap: 10px; }
+  .product dt, .hint { color: var(--muted); font-size: 14px; }
+  .product dd { font-size: 14px; font-weight: 650; }
+  .table { margin-top: 18px; }
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  thead th { background: #e9eff5; font-size: 14px; }
+  thead th:first-child { width: 25%; border-radius: 6px 0 0 6px; }
+  thead th:last-child { border-radius: 0 6px 6px 0; }
+  tbody th { font-size: 14px; overflow-wrap: anywhere; }
+  tbody td { vertical-align: top; }
+  input, textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 7px 8px;
+    border: 1px solid #a8b7c5;
+    border-radius: 6px;
+    color: var(--ink);
+    background: white;
+  }
+  input:read-only { background: #f0f3f5; }
+  input[aria-invalid="true"] { border-color: var(--red); }
+  .cell-status, .error { display: block; margin-top: 4px; font-size: 12px; overflow-wrap: anywhere; }
+  .cell-status { color: var(--muted); }
+  .example { color: #785018; }
+  .error { color: var(--red); }
+  .hint { margin-top: 12px; }
+  .review h2 { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .status {
+    padding: 4px 10px;
+    background: #edf1f4;
+    border-radius: 20px;
+    color: #3d5063;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .status[data-state="검수 대기"] { background: #e5eef9; color: #254e78; }
+  .status[data-state="검수 완료"] { background: #e6f1e9; color: #22583a; }
+  .status[data-state="수정 요청"] { background: #f9ece3; color: #86471d; }
+  .reason { margin-top: 16px; padding: 12px; background: var(--paper); border-radius: 8px; }
+  .reason p { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .actions { display: grid; gap: 10px; margin-top: 16px; }
+  .actions label { font-size: 14px; font-weight: 650; }
+  textarea { display: block; margin-top: 5px; min-height: 86px; resize: vertical; }
+  .reset { display: flex; justify-content: end; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+  #feedback { color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 400px) {
+    .wrap { width: calc(100% - 24px); }
+    .panel { padding: 12px; }
+    th, td { padding-inline: 4px; }
+    input { padding-inline: 5px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <span class="brand">데일리핏</span>
+    <div class="roles" role="group" aria-label="역할">
+      <button type="button" data-role="author" aria-pressed="true">작성자</button>
+      <button type="button" data-role="reviewer" aria-pressed="false">검토자</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>실측 사이즈표 관리</h1>
+    <a href="a.html" target="_blank" rel="noopener">고객 페이지 열기</a>
+  </div>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="measure-heading">
+      <h2 id="measure-heading">상품 실측 사이즈 (cm)</h2>
+      <dl class="product">
+        <div><dt>상품 번호</dt><dd>denim</dd></div>
+        <div><dt>상품명</dt><dd>와이드 데님 팬츠</dd></div>
+      </dl>
+      <div class="table">
+        <table aria-labelledby="measure-heading">
+          <thead><tr><th scope="col">실측 항목</th><th scope="col">S</th><th scope="col">M</th><th scope="col">L</th></tr></thead>
+          <tbody id="measurements"></tbody>
+        </table>
+      </div>
+      <p class="hint">모든 실측 항목은 필수입니다. 1~200cm 범위에서 소수점까지 입력할 수 있습니다.</p>
+    </section>
+
+    <section class="panel review" aria-labelledby="review-heading">
+      <h2 id="review-heading">검수 상태 <span id="status" class="status" role="status"></span></h2>
+      <p id="review-hint" class="hint"></p>
+      <div id="reason-panel" class="reason" hidden>
+        <strong>수정 사유</strong>
+        <p id="saved-reason"></p>
+      </div>
+      <div class="actions" id="author-actions">
+        <button type="button" class="primary" id="submit" disabled>검수 요청</button>
+      </div>
+      <div class="actions" id="reviewer-actions" hidden>
+        <button type="button" class="primary" id="approve" disabled>승인</button>
+        <div id="revision-controls" class="actions" hidden>
+          <label for="reason">수정 사유<textarea id="reason" required></textarea></label>
+          <button type="button" id="request-changes" disabled>수정 요청</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="reset">
+    <span id="feedback" role="status"></span>
+    <button type="button" id="reset">데이터 초기화</button>
+  </div>
+</main>
+
+<script>
+  // a.html의 상품 데이터 및 교육용 예시 수치로 초기화한다.
+  const STORAGE_KEY = "dailyfit.denim-measurements.v1";
+  const SIZES = ["S", "M", "L"];
+  const FIELDS = [
+    { label: "허리", initial: [72, 76, 80] },
+    { label: "엉덩이단면", examples: [48, 50, 52] },
+    { label: "허벅지단면", initial: [31, 32.5, 34] },
+    { label: "밑위", initial: [28, 29, 30] },
+    { label: "밑단단면", examples: [23, 24, 25] },
+    { label: "총장", initial: [100, 101, 102] }
+  ];
+  const STATUS = {
+    missing: "미입력",
+    pending: "검수 대기",
+    approved: "검수 완료",
+    revision: "수정 요청"
+  };
+
+  const get = (id) => document.getElementById(id);
+  const reasonInput = get("reason");
+  const feedback = get("feedback");
+  const roleButtons = document.querySelectorAll("[data-role]");
+  let role = "author";
+
+  function measurementRows(getValue) {
+    return Object.fromEntries(SIZES.map((size, index) => [
+      size, Object.fromEntries(FIELDS.map((field) => [field.label, getValue(field, index)]))
+    ]));
+  }
+
+  function initialData() {
+    return {
+      draft: measurementRows((field, index) => String(field.initial?.[index] ?? "")),
+      approved: measurementRows((field, index) => field.initial?.[index] ?? null),
+      status: STATUS.missing,
+      reason: ""
+    };
+  }
+
+  function readData() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved?.draft && saved.approved && Object.values(STATUS).includes(saved.status)) return saved;
+    } catch {
+      feedback.textContent = "저장된 데이터를 불러올 수 없습니다.";
+    }
+    return initialData();
+  }
+
+  let data = readData();
+
+  function saveData(next) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      feedback.textContent = "브라우저에 데이터를 저장할 수 없습니다.";
+      return false;
+    }
+    data = next;
+    feedback.textContent = "";
+    return true;
+  }
+
+  function measurementValue(value) {
+    const text = value.trim();
+    const number = Number(text);
+    return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) && number >= 1 && number <= 200
+      ? number
+      : null;
+  }
+
+  function isComplete() {
+    return SIZES.every((size) => FIELDS.every(({ label }) => measurementValue(data.draft[size][label]) !== null));
+  }
+
+  function canEdit() {
+    return role === "author" && data.status !== STATUS.pending;
+  }
+
+  function canReview() {
+    return role === "reviewer" && data.status === STATUS.pending;
+  }
+
+  const fields = FIELDS.flatMap(({ label, examples }, row) => {
+    const tableRow = get("measurements").insertRow();
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = label;
+    tableRow.append(heading);
+
+    return SIZES.map((size, index) => {
+      const cell = tableRow.insertCell();
+      const id = `measure-${row}-${size}`;
+      const input = document.createElement("input");
+      input.inputMode = "decimal";
+      input.required = true;
+      input.setAttribute("aria-label", `${size} ${label}`);
+
+      const note = document.createElement("span");
+      note.id = `${id}-status`;
+      note.className = "cell-status";
+      const error = document.createElement("span");
+      error.id = `${id}-error`;
+      error.className = "error";
+      error.textContent = "숫자(cm)로 입력해주세요";
+      error.hidden = true;
+      cell.append(input, note, error);
+
+      input.addEventListener("input", () => {
+        data = readData();
+        if (!canEdit()) {
+          render();
+          return;
+        }
+        const next = {
+          ...data,
+          draft: { ...data.draft, [size]: { ...data.draft[size], [label]: input.value } },
+          status: data.status === STATUS.approved ? STATUS.missing : data.status
+        };
+        if (saveData(next)) render();
+      });
+
+      return { size, label, input, note, error, example: examples?.[index] };
+    });
+  });
+
+  function render() {
+    const complete = isComplete();
+
+    for (const { size, label, input, note, error, example } of fields) {
+      const value = data.draft[size][label];
+      const approved = data.approved[size][label];
+      if (input.value !== value) input.value = value;
+      input.readOnly = !canEdit();
+
+      const invalid = value.trim() !== "" && measurementValue(value) === null;
+      input.setAttribute("aria-invalid", String(invalid));
+      input.setAttribute("aria-describedby", invalid ? `${note.id} ${error.id}` : note.id);
+      error.hidden = !invalid;
+
+      note.replaceChildren(approved === null ? STATUS.missing : `${STATUS.approved} · ${approved}`);
+      if (approved === null && example !== undefined) {
+        const exampleNote = document.createElement("span");
+        exampleNote.className = "cell-status example";
+        exampleNote.textContent = `교육용 예시 ${example}`;
+        note.append(exampleNote);
+      }
+    }
+
+    for (const button of roleButtons) button.setAttribute("aria-pressed", String(button.dataset.role === role));
+    const status = get("status");
+    if (status.textContent !== data.status) status.textContent = data.status;
+    status.dataset.state = data.status;
+    get("reason-panel").hidden = !data.reason;
+    get("saved-reason").textContent = data.reason;
+    get("author-actions").hidden = role !== "author";
+    get("reviewer-actions").hidden = role !== "reviewer";
+    get("revision-controls").hidden = !canReview();
+    get("submit").disabled = !canEdit() || !complete || data.status === STATUS.approved;
+    get("approve").disabled = !canReview() || !complete;
+    get("request-changes").disabled = !canReview() || !reasonInput.value.trim();
+
+    const hints = {
+      [STATUS.missing]: "실측 수치를 입력한 뒤 검수를 요청하세요.",
+      [STATUS.pending]: role === "author" ? "검토자의 검수를 기다리고 있습니다." : "수치를 확인한 뒤 승인하거나 수정 사유를 입력하세요.",
+      [STATUS.approved]: "승인된 수치가 고객 페이지에 반영되었습니다.",
+      [STATUS.revision]: "수정 사유를 확인한 뒤 다시 검수를 요청하세요."
+    };
+    get("review-hint").textContent = hints[data.status];
+  }
+
+  for (const button of roleButtons) {
+    button.addEventListener("click", () => {
+      role = button.dataset.role;
+      data = readData();
+      render();
+    });
+  }
+
+  get("submit").addEventListener("click", () => {
+    data = readData();
+    if (canEdit() && isComplete() && data.status !== STATUS.approved) {
+      saveData({ ...data, status: STATUS.pending, reason: "" });
+    }
+    render();
+  });
+
+  get("approve").addEventListener("click", () => {
+    data = readData();
+    if (canReview() && isComplete()) {
+      const approved = measurementRows(({ label }, index) => measurementValue(data.draft[SIZES[index]][label]));
+      if (saveData({ ...data, approved, status: STATUS.approved })) reasonInput.value = "";
+    }
+    render();
+  });
+
+  reasonInput.addEventListener("input", () => {
+    get("request-changes").disabled = !canReview() || !reasonInput.value.trim();
+  });
+
+  get("request-changes").addEventListener("click", () => {
+    data = readData();
+    const reason = reasonInput.value.trim();
+    if (canReview() && reason && saveData({ ...data, status: STATUS.revision, reason })) {
+      reasonInput.value = "";
+    }
+    render();
+  });
+
+  get("reset").addEventListener("click", () => {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      feedback.textContent = "데이터를 초기화할 수 없습니다.";
+      return;
+    }
+    data = initialData();
+    reasonInput.value = "";
+    feedback.textContent = "최초 실측 데이터로 복원했습니다.";
+    render();
+  });
+
+  window.addEventListener("storage", (event) => {
+    if (event.storageArea === localStorage && (event.key === STORAGE_KEY || event.key === null)) {
+      const next = readData();
+      if (next.status !== data.status) reasonInput.value = "";
+      data = next;
+      render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
